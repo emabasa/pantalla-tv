@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla de la TV</title>
+<meta name="claude:search" content="Pantalla de pared a pantalla completa para abrir en el navegador de un televisor. Muestra un reloj grande, el clima, los próximos eventos del calendario, la música que suena en Spotify y una presentación de fotos de fondo. Diseño oscuro tipo marco digital o tablero de cocina, pensado para leerse de lejos.">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: tranquilo, de living a la noche; se lee desde el sillón.
+IDEA: un portarretratos digital que además sabe la hora, el clima y qué suena.
+PICTURE: la foto ocupa toda la pantalla; la información flota encima, en vidrio oscuro.
+COLOUR and TYPE: noche azul #0a0f1a, texto marfil #f3efe6, acento ámbar suave #ffb86b solo para lo que viene ya. Outfit liviano para el reloj, Inter para lo demás.
+LAYOUT: escenario fijo de 1920x1080 escalado a la pantalla; reloj y clima arriba a la izquierda, agenda abajo a la izquierda, Spotify abajo a la derecha.
+*/
+:root{--bg:#0a0f1a;--ink:#f3efe6;--soft:rgba(243,239,230,.68);--dim:rgba(243,239,230,.45);--acc:#ffb86b;--glass:rgba(8,12,22,.58);--line:rgba(243,239,230,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
+body{color:var(--ink);font:28px/1.35 Inter,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--bg);overflow:hidden}
+.photo{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 2.5s ease}
+.photo.on{opacity:1;animation:drift 40s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.09) translate(-1%,-1%)}}
+.shade{position:absolute;inset:0;background:linear-gradient(100deg,rgba(6,9,16,.86) 0%,rgba(6,9,16,.55) 38%,rgba(6,9,16,.05) 62%),linear-gradient(0deg,rgba(6,9,16,.75) 0%,rgba(6,9,16,0) 40%)}
+.ph-empty{position:absolute;inset:0;background:radial-gradient(1200px 700px at 78% 30%,#2b3a5e 0%,#121a2e 55%,#0a0f1a 100%)}
+#ui{position:absolute;inset:0;padding:72px 96px;transition:transform 3s ease}
+.clock{font-family:Outfit,sans-serif;font-weight:200;font-size:260px;line-height:.9;letter-spacing:-6px;font-variant-numeric:tabular-nums}
+.clock small{font-size:90px;font-weight:300;letter-spacing:0;color:var(--soft);margin-left:14px}
+.date{font-family:Outfit,sans-serif;font-weight:300;font-size:56px;margin-top:18px;color:var(--soft)}
+.date::first-letter{text-transform:uppercase}
+.wx{display:flex;align-items:center;gap:28px;margin-top:54px}
+.wx svg{width:120px;height:120px;flex:none}
+.wx .t{font-family:Outfit,sans-serif;font-size:110px;font-weight:300;line-height:1}
+.wx .d{font-size:34px;color:var(--soft)}
+.wx .d b{font-weight:500;color:var(--ink)}
+.fc{display:flex;gap:40px;margin-top:30px;font-size:28px;color:var(--soft)}
+.fc div{text-align:center}.fc b{display:block;font-weight:500;color:var(--ink);font-size:32px}
+.card{position:absolute;background:var(--glass);border:1px solid var(--line);border-radius:28px;padding:34px 40px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.cal{left:96px;bottom:72px;width:760px}
+.h{font-size:24px;color:var(--dim);margin-bottom:14px}
+.ev{display:flex;gap:28px;padding:14px 0;border-top:1px solid var(--line)}
+.ev:first-of-type{border-top:0}
+.ev .hr{width:150px;flex:none;font-family:Outfit,sans-serif;font-weight:500;font-size:40px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev .ti{font-size:34px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .wh{font-size:24px;color:var(--dim)}
+.ev.now .hr,.ev.now .wh{color:var(--acc)}
+.sp{right:96px;bottom:72px;width:820px;display:flex;gap:34px;align-items:center}
+.sp img,.sp .art{width:190px;height:190px;border-radius:16px;flex:none;object-fit:cover;background:#1d2740}
+.sp .song{font-family:Outfit,sans-serif;font-size:44px;font-weight:500;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp .art2{font-size:30px;color:var(--soft);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:24px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);width:0}
+.keys{font-size:22px;color:var(--dim);margin-top:14px}
+.btn{display:inline-block;margin-top:16px;padding:14px 26px;border-radius:40px;background:#1db954;color:#06140b;font-weight:500;font-size:26px;border:0;font-family:inherit}
+.btn:focus{outline:4px solid var(--ink);outline-offset:4px}
+.demo{position:absolute;right:96px;top:72px;font-size:22px;color:var(--dim);background:var(--glass);padding:10px 20px;border-radius:30px}
+.hide{display:none!important}
+body.night #stage{filter:brightness(.45)}
+@media(prefers-reduced-motion:reduce){.photo.on{animation:none}#ui{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="ph-empty"></div>
+  <div class="photo" id="p0"></div><div class="photo" id="p1"></div>
+  <div class="shade"></div>
+  <div id="ui">
+    <div class="clock" id="clock">--:--</div>
+    <div class="date" id="date"></div>
+    <div class="wx" id="wx"><div class="d">Cargando el clima…</div></div>
+    <div class="fc" id="fc"></div>
+
+    <div class="card cal">
+      <div class="h">Hoy y mañana</div>
+      <div id="events"><div class="ev"><div class="ti" style="color:var(--dim)">Cargando la agenda…</div></div></div>
+    </div>
+
+    <div class="card sp" id="sp">
+      <div class="art" id="art"></div>
+      <div style="flex:1">
+        <div class="h">Spotify</div>
+        <div class="song" id="song">Nada sonando</div>
+        <div class="art2" id="artist">Poné música desde el celular</div>
+        <div class="bar"><i id="prog"></i></div>
+        <div class="keys" id="keys">OK pausa · ◀ ▶ cambia de tema</div>
+        <button class="btn hide" id="login">Conectar Spotify</button>
+      </div>
+    </div>
+    <div class="demo hide" id="demo">Datos de ejemplo</div>
+  </div>
+</div>
+
+<script>
+{
+/* ================= CONFIGURACIÓN =================
+   Cambiá solo estos valores. */
+var CONFIG = {
+  ciudad: "Buenos Aires",
+  lat: -34.6037, lon: -58.3816,
+  zona: "America/Argentina/Buenos_Aires",
+  // URL del Apps Script de Google (calendario + fotos). Vacío = datos de ejemplo.
+  fuenteGoogle: "",
+  // La clave del Apps Script NO va acá (este archivo es público). Abrí una vez en la TV
+  // la dirección con ?clave=TU_CLAVE al final y queda guardada en la TV.
+  spotifyClientId: "",    // Client ID de tu app en developer.spotify.com. Vacío = ejemplo.
+  segundosPorFoto: 45,
+  nocheDesde: 0, nocheHasta: 7   // atenúa la pantalla en ese horario (0 a 7 h)
+};
+/* ================================================= */
+
+var q0=new URLSearchParams(location.search);
+try{if(q0.get("clave")){localStorage.setItem("clave",q0.get("clave"));history.replaceState(null,"",location.pathname)}
+  CONFIG.clave=localStorage.getItem("clave")||""}catch(e){CONFIG.clave=""}
+var $ = function(id){return document.getElementById(id)};
+var esc = function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var demoUsed = false;
+function markDemo(){demoUsed=true;$("demo").classList.remove("hide")}
+
+/* Escala el escenario 1920x1080 a cualquier pantalla */
+function fit(){var s=Math.min(innerWidth/1920,innerHeight/1080),st=$("stage");
+  st.style.transform="scale("+s+")";st.style.left=((innerWidth-1920*s)/2)+"px";st.style.top=((innerHeight-1080*s)/2)+"px"}
+addEventListener("resize",fit);fit();
+
+/* Reloj */
+var fmtDate=new Intl.DateTimeFormat("es-AR",{weekday:"long",day:"numeric",month:"long",timeZone:CONFIG.zona});
+var fmtHM=new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:CONFIG.zona});
+function hourNow(){return +fmtHM.format(new Date()).split(":")[0]}
+function tick(){var d=new Date(),p=fmtHM.format(d).split(":");
+  $("clock").textContent=p[0]+":"+p[1];$("date").textContent=fmtDate.format(d);
+  var h=+p[0],n=CONFIG.nocheDesde<CONFIG.nocheHasta?(h>=CONFIG.nocheDesde&&h<CONFIG.nocheHasta):(h>=CONFIG.nocheDesde||h<CONFIG.nocheHasta);
+  document.body.classList.toggle("night",n)}
+setInterval(tick,1000);tick();
+
+/* Anti-quemado: corre todo unos píxeles cada 2 minutos */
+setInterval(function(){var x=Math.round(Math.random()*36-18),y=Math.round(Math.random()*24-12);
+  $("ui").style.transform="translate("+x+"px,"+y+"px)"},120000);
+
+/* Clima (Open-Meteo, sin clave) */
+var ICON={
+  sol:'<circle cx="60" cy="60" r="24" fill="#ffcf73"/><g stroke="#ffcf73" stroke-width="6" stroke-linecap="round"><path d="M60 14v12M60 94v12M14 60h12M94 60h12M27 27l9 9M84 84l9 9M27 93l9-9M84 36l9-9"/></g>',
+  nube:'<path d="M34 88h52a20 20 0 0 0 0-40 28 28 0 0 0-53-6A23 23 0 0 0 34 88z" fill="#d9dde6"/>',
+  solnube:'<circle cx="44" cy="44" r="20" fill="#ffcf73"/><path d="M40 92h48a18 18 0 0 0 0-36 25 25 0 0 0-47-5A20 20 0 0 0 40 92z" fill="#e6e9ef"/>',
+  lluvia:'<path d="M34 72h52a20 20 0 0 0 0-40 28 28 0 0 0-53-6A23 23 0 0 0 34 72z" fill="#c3c9d6"/><g stroke="#7fb4ff" stroke-width="6" stroke-linecap="round"><path d="M42 84l-5 14M62 84l-5 14M82 84l-5 14"/></g>',
+  tormenta:'<path d="M34 70h52a20 20 0 0 0 0-40 28 28 0 0 0-53-6A23 23 0 0 0 34 70z" fill="#9aa3b5"/><path d="M62 74l-14 22h14l-6 18 20-26H62l8-14z" fill="#ffcf73"/>',
+  nieve:'<path d="M34 72h52a20 20 0 0 0 0-40 28 28 0 0 0-53-6A23 23 0 0 0 34 72z" fill="#e6e9ef"/><g fill="#fff"><circle cx="44" cy="92" r="5"/><circle cx="62" cy="100" r="5"/><circle cx="80" cy="92" r="5"/></g>',
+  niebla:'<g stroke="#c3c9d6" stroke-width="7" stroke-linecap="round"><path d="M22 50h76M30 68h66M22 86h60"/></g>'
+};
+function wcode(c){
+  if(c===0)return["sol","Despejado"];if(c<=2)return["solnube","Algo nublado"];if(c===3)return["nube","Nublado"];
+  if(c===45||c===48)return["niebla","Niebla"];if(c<=57)return["lluvia","Llovizna"];if(c<=67)return["lluvia","Lluvia"];
+  if(c<=77)return["nieve","Nieve"];if(c<=82)return["lluvia","Chaparrones"];if(c<=86)return["nieve","Nieve"];return["tormenta","Tormenta"]}
+function svg(k){return '<svg viewBox="0 0 120 120">'+ICON[k]+'</svg>'}
+function drawWx(w){
+  var cur=wcode(w.current.weather_code),dl=w.daily;
+  $("wx").innerHTML=svg(cur[0])+'<div class="t">'+Math.round(w.current.temperature_2m)+'°</div>'+
+    '<div class="d"><b>'+esc(cur[1])+'</b> en '+esc(CONFIG.ciudad)+'<br>Máx '+Math.round(dl.temperature_2m_max[0])+'° · Mín '+Math.round(dl.temperature_2m_min[0])+'° · Lluvia '+(dl.precipitation_probability_max[0]||0)+'%</div>';
+  var days=new Intl.DateTimeFormat("es-AR",{weekday:"short"}),h="";
+  for(var i=1;i<4&&i<dl.time.length;i++){var c=wcode(dl.weather_code[i]);
+    h+='<div><b>'+esc(days.format(new Date(dl.time[i]+"T12:00:00")))+'</b>'+Math.round(dl.temperature_2m_max[i])+'° / '+Math.round(dl.temperature_2m_min[i])+'°<br><span style="font-size:22px">'+esc(c[1])+'</span></div>'}
+  $("fc").innerHTML=h}
+function loadWx(){
+  var u="https://api.open-meteo.com/v1/forecast?latitude="+CONFIG.lat+"&longitude="+CONFIG.lon+
+    "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone="+encodeURIComponent(CONFIG.zona)+"&forecast_days=4";
+  fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()}).then(drawWx).catch(function(){
+    markDemo();drawWx({current:{temperature_2m:27,weather_code:2},daily:{time:["2026-12-08","2026-12-09","2026-12-10","2026-12-11"],
+      weather_code:[2,61,0,3],temperature_2m_max:[29,24,30,28],temperature_2m_min:[19,17,18,20],precipitation_probability_max:[10,80,0,20]}})})}
+loadWx();setInterval(loadWx,15*60000);
+
+/* Calendario y fotos (Apps Script de Google) */
+var photos=[],pi=0,layer=0;
+function sample(){var t=new Date(),d=function(h,m,add){var x=new Date(t);x.setDate(x.getDate()+(add||0));x.setHours(h,m,0,0);return x.toISOString()};
+  return{eventos:[{titulo:"Turno con el dentista",inicio:d(10,30,1)},{titulo:"Llamar a la abuela",inicio:d(19,0)},{titulo:"Cena con amigos",inicio:d(21,30)},{titulo:"Sacar la basura",inicio:d(20,0,1)}],fotos:[]}}
+function drawEvents(list){
+  var now=Date.now(),hm=new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:CONFIG.zona}),
+      dk=new Intl.DateTimeFormat("en-CA",{timeZone:CONFIG.zona}),today=dk.format(new Date());
+  list=list.filter(function(e){return new Date(e.fin||e.inicio).getTime()>=now-15*60000})
+    .sort(function(a,b){return new Date(a.inicio)-new Date(b.inicio)}).slice(0,4);
+  if(!list.length){$("events").innerHTML='<div class="ev"><div class="ti" style="color:var(--dim)">Nada en la agenda. Día libre.</div></div>';return}
+  $("events").innerHTML=list.map(function(e){var s=new Date(e.inicio),mins=(s-now)/60000,
+      when=e.todoElDia?"Todo el día":hm.format(s),day=dk.format(s)===today?"Hoy":"Mañana",
+      soon=mins<=60;
+    return '<div class="ev'+(soon?' now':'')+'"><div class="hr">'+esc(e.todoElDia?"—":when)+'</div><div style="flex:1"><div class="ti">'+esc(e.titulo)+'</div><div class="wh">'+
+      esc(soon&&mins>0?"En "+Math.round(mins)+" minutos":(soon?"Ahora":day))+'</div></div></div>'}).join("")}
+var lastEvents=[];
+function loadGoogle(){
+  if(!CONFIG.fuenteGoogle){markDemo();lastEvents=sample().eventos;drawEvents(lastEvents);return}
+  fetch(CONFIG.fuenteGoogle+"?clave="+encodeURIComponent(CONFIG.clave)).then(function(r){return r.json()}).then(function(j){
+    if(j.error)throw j.error;lastEvents=j.eventos||[];drawEvents(lastEvents);
+    if(j.fotos&&j.fotos.length){photos=j.fotos;if(!showing)nextPhoto()}
+  }).catch(function(){drawEvents(lastEvents)})}
+loadGoogle();setInterval(loadGoogle,10*60000);setInterval(function(){drawEvents(lastEvents)},60000);
+
+var showing=false;
+function nextPhoto(){
+  if(!photos.length)return;showing=true;
+  var id=photos[pi%photos.length];pi++;
+  fetch(CONFIG.fuenteGoogle+"?clave="+encodeURIComponent(CONFIG.clave)+"&foto="+encodeURIComponent(id))
+    .then(function(r){return r.json()}).then(function(j){if(!j.data)throw 0;
+      var img=new Image();img.onload=function(){var a=$("p"+layer),b=$("p"+(1-layer));
+        b.style.backgroundImage="url("+img.src+")";b.classList.add("on");a.classList.remove("on");layer=1-layer};
+      img.src="data:"+(j.tipo||"image/jpeg")+";base64,"+j.data}).catch(function(){});
+}
+setInterval(nextPhoto,CONFIG.segundosPorFoto*1000);
+
+/* Spotify (PKCE, sin servidor) */
+var SP={tok:null};
+try{SP.tok=JSON.parse(localStorage.getItem("sp_tok")||"null")}catch(e){}
+var redirect=location.origin+location.pathname;
+function b64url(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function login(){
+  var a=new Uint8Array(48);crypto.getRandomValues(a);var v=b64url(a);
+  localStorage.setItem("sp_ver",v);
+  crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)).then(function(h){
+    location.href="https://accounts.spotify.com/authorize?response_type=code&client_id="+CONFIG.spotifyClientId+
+      "&scope="+encodeURIComponent("user-read-currently-playing user-read-playback-state user-modify-playback-state")+
+      "&code_challenge_method=S256&code_challenge="+b64url(h)+"&redirect_uri="+encodeURIComponent(redirect)})}
+function tokenReq(body){
+  body.client_id=CONFIG.spotifyClientId;
+  return fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:Object.keys(body).map(function(k){return k+"="+encodeURIComponent(body[k])}).join("&")})
+  .then(function(r){return r.json()}).then(function(j){if(!j.access_token)throw j;
+    SP.tok={a:j.access_token,r:j.refresh_token||(SP.tok&&SP.tok.r),exp:Date.now()+(j.expires_in-60)*1000};
+    localStorage.setItem("sp_tok",JSON.stringify(SP.tok))})}
+function access(){
+  if(!SP.tok)return Promise.reject("nologin");
+  if(Date.now()<SP.tok.exp)return Promise.resolve(SP.tok.a);
+  return tokenReq({grant_type:"refresh_token",refresh_token:SP.tok.r}).then(function(){return SP.tok.a})}
+function api(method,path){return access().then(function(t){return fetch("https://api.spotify.com/v1/me/player"+path,{method:method,headers:{Authorization:"Bearer "+t}})})}
+var playing=false,progT=null;
+function drawSong(it,prog,dur,isPlaying){
+  $("song").textContent=it.name;$("artist").textContent=it.artists;
+  var art=$("art");if(it.img){var im=document.createElement("img");im.src=it.img;im.id="art";art.parentNode.replaceChild(im,art)}
+  $("prog").style.width=(dur?Math.min(100,prog/dur*100):0)+"%";playing=isPlaying;
+  $("keys").textContent=(isPlaying?"Sonando":"En pausa")+" · OK pausa · ◀ ▶ cambia de tema"}
+function pollSpotify(){
+  if(!CONFIG.spotifyClientId){markDemo();drawSong({name:"Lamento boliviano",artists:"Enanitos Verdes",img:""},95000,224000,true);return}
+  if(!SP.tok){$("login").classList.remove("hide");$("login").focus();$("keys").textContent="Tocá OK en el control para conectar";return}
+  $("login").classList.add("hide");
+  api("GET","/currently-playing").then(function(r){
+    if(r.status===204||r.status===202){$("song").textContent="Nada sonando";$("artist").textContent="Poné música desde el celular";$("prog").style.width="0";return}
+    if(r.status===401){SP.tok.exp=0;return}
+    return r.json().then(function(j){if(!j||!j.item)return;var i=j.item;
+      drawSong({name:i.name,artists:(i.artists||[]).map(function(a){return a.name}).join(", "),
+        img:i.album&&i.album.images&&i.album.images[0]?i.album.images[0].url:""},j.progress_ms,i.duration_ms,j.is_playing)})
+  }).catch(function(){})}
+$("login").addEventListener("click",login);
+var q=new URLSearchParams(location.search);
+if(q.get("code")&&localStorage.getItem("sp_ver")){
+  tokenReq({grant_type:"authorization_code",code:q.get("code"),redirect_uri:redirect,code_verifier:localStorage.getItem("sp_ver")})
+    .then(function(){history.replaceState(null,"",redirect);pollSpotify()}).catch(function(){})}
+pollSpotify();setInterval(pollSpotify,5000);
+
+/* Control remoto de la TV */
+document.addEventListener("keydown",function(e){
+  if(!SP.tok){if(e.key==="Enter"&&CONFIG.spotifyClientId)login();return}
+  var k=e.key||"",c=e.keyCode;
+  if(k==="Enter"||k==="MediaPlayPause"||c===10252){api("PUT",playing?"/pause":"/play").then(function(){setTimeout(pollSpotify,600)});e.preventDefault()}
+  else if(k==="ArrowRight"||k==="MediaTrackNext"||c===10233){api("POST","/next").then(function(){setTimeout(pollSpotify,800)})}
+  else if(k==="ArrowLeft"||k==="MediaTrackPrevious"||c===10232){api("POST","/previous").then(function(){setTimeout(pollSpotify,800)})}
+});
+}
+</script>
+</body>
+</html>
